@@ -1,0 +1,86 @@
+{
+  "name": "Qualify Shopify stores with Wappalyzer",
+  "flow": [
+    {
+      "id": 1,
+      "module": "util:SetVariable2",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "name": "website",
+        "scope": "roundtrip",
+        "value": "store.example"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Set the lead domain"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "wappalyzer:lookupV3",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "{{1.website}}",
+        "mode": "stored",
+        "sets": []
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0,
+          "name": "Look up stored technologies"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariable2",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "name": "shopifyLead",
+        "scope": "roundtrip",
+        "value": "{{1.website}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0,
+          "name": "Keep confirmed Shopify domains"
+        }
+      },
+      "filter": {
+        "name": "Successful lookup with Shopify",
+        "conditions": [
+          [
+            {
+              "a": "{{2.status}}",
+              "o": "text:equal",
+              "b": "ok"
+            },
+            {
+              "a": "{{map(2.technologies; \"slug\")}}",
+              "o": "array:contain",
+              "b": "shopify"
+            }
+          ]
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "sequential": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

@@ -1,0 +1,326 @@
+{
+  "name": "Qualify Shopify leads from company names with Wappalyzer",
+  "nodes": [
+    {
+      "id": "4f282840-e8d4-40b0-bc77-2ddf62873d95",
+      "name": "Run a sample lead",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e805b20a-4b52-48b3-9e39-19d7c4163498",
+      "name": "Enter company name",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e022dc69-4f30-455c-a625-61d95a3e83ad",
+              "name": "company",
+              "value": "Example Store",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a7410cef-7d40-4025-8ae5-17c087803af9",
+      "name": "Find company domain",
+      "type": "n8n-nodes-wappalyzer.wappalyzer",
+      "typeVersion": 1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "operation": "resolve",
+        "company": "={{ $json.company }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "e032c7fd-a7aa-4a23-897d-f313b081729b",
+      "name": "Has a domain?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e834b1c9-318e-4448-9de7-923c007c7f98",
+              "leftValue": "={{ $json.host ? \"yes\" : \"no\" }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e8257086-9837-46c4-b591-519f4c1d60f8",
+      "name": "Check website technologies",
+      "type": "n8n-nodes-wappalyzer.wappalyzer",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {
+        "operation": "lookup",
+        "website": "={{ $json.host }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "f65c22ec-e0e0-4c2a-87cb-f542bf83798c",
+      "name": "Uses Shopify?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0cd720dd-e20b-4ec0-83fc-0302f796e99d",
+              "leftValue": "={{ $json.status === \"ok\" && ($json.technologies || []).some(t => t.slug === \"shopify\") ? \"yes\" : \"no\" }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3786dc89-a2ee-420c-8fa4-13127299dcd7",
+      "name": "Flag Shopify lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1340,
+        -200
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "94273b30-34c3-4092-b9d7-c91ace6ec68f",
+              "name": "qualification",
+              "value": "Shopify store",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "a420ef51-2d67-477a-99d7-671bc643ded6",
+      "name": "Keep lookup status",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1340,
+        40
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a5067873-fcf2-43b7-b4a8-20713006d571",
+              "name": "qualification",
+              "value": "={{ $json.status === \"ok\" ? \"No Shopify detected\" : \"Review website\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "b45cf05e-76db-48fc-a6b2-6eb8697da42e",
+      "name": "Review company match",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        180
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "40d13e43-96fb-47e5-bd5d-ef1e193cb0f5",
+              "name": "qualification",
+              "value": "No domain match",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      }
+    },
+    {
+      "id": "a7109888-696d-4051-8598-70d64746c86b",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ],
+      "parameters": {
+        "content": "## Qualify Shopify leads with Wappalyzer\n1. Install the verified Wappalyzer node. Connect both purple Wappalyzer steps to the same Wappalyzer API credential. Use sandbox_n8n_example for free sample results.\n2. Execute the workflow. Example Store resolves to store.example and follows the Shopify branch.\n3. Replace the sample with a company field from your trigger. With a live key a match and stored lookup cost up to two credits per lead. Connect the outputs to your CRM after testing.",
+        "width": 620,
+        "height": 290,
+        "color": 4
+      }
+    },
+    {
+      "id": "27175ef1-f513-48ae-91b9-8c56df0f6b57",
+      "name": "Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        930,
+        -470
+      ],
+      "parameters": {
+        "content": "## Review before updating records\nUnmatched companies skip the lookup. Check the returned status before treating a site as a non-match. Only the upper branch has a confirmed Shopify detection.",
+        "width": 490,
+        "height": 170,
+        "color": 5
+      }
+    }
+  ],
+  "connections": {
+    "Run a sample lead": {
+      "main": [
+        [
+          {
+            "node": "Enter company name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enter company name": {
+      "main": [
+        [
+          {
+            "node": "Find company domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find company domain": {
+      "main": [
+        [
+          {
+            "node": "Has a domain?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a domain?": {
+      "main": [
+        [
+          {
+            "node": "Check website technologies",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review company match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check website technologies": {
+      "main": [
+        [
+          {
+            "node": "Uses Shopify?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uses Shopify?": {
+      "main": [
+        [
+          {
+            "node": "Flag Shopify lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Keep lookup status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

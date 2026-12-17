@@ -1,0 +1,32 @@
+[
+  {
+    "label": "Find a company domain",
+    "method": "POST",
+    "url": "https://api.wappalyzer.com/v3/companies/resolve",
+    "input": "Company",
+    "body": { "name": "/Company" },
+    "outputs": ["match.host", "match.name", "match.confidence"],
+    "when": "Run when Company has a value and the website is missing. Leave the domain blank if match is null.",
+    "cost": "1 credit per match"
+  },
+  {
+    "label": "Look up website technologies",
+    "method": "POST",
+    "url": "https://api.wappalyzer.com/v3/lookups",
+    "input": "Website",
+    "body": { "targets": ["/Website"], "sets": ["company", "signals"] },
+    "outputs": ["items[0].status", "items[0].host", "items[0].technologies[].name", "items[0].company.name", "items[0].company.industry", "items[0].signals.technologySpend"],
+    "when": "Run when Website has a domain or URL. You can map the domain from the company step. Only use technology data for rows with status ok.",
+    "cost": "1 credit per stored lookup"
+  },
+  {
+    "label": "Verify an email address",
+    "method": "POST",
+    "url": "https://api.wappalyzer.com/v3/verify",
+    "input": "Email",
+    "body": { "emails": ["/Email"] },
+    "outputs": ["items[0].status", "items[0].roleAccount", "items[0].disposable", "items[0].catchAll"],
+    "when": "Run when Email contains an address. Keep the returned status so that unknown addresses stay separate from valid ones.",
+    "cost": "1 credit per address checked"
+  }
+]

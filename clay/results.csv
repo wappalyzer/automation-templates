@@ -1,0 +1,5 @@
+Company,Website,Email,Resolved domain,Lookup status,Technologies,Email status
+Example Store,store.example,sales@store.example,,ok,Shopify,valid
+Example Store,,,store.example,ok,Shopify,
+,empty.example,,,ok,,
+,blog.example,editor@blog.example,,ok,WordPress,valid
