@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Wappalyzer</title>
+  <style>
+    body{margin:10px;color:#283340;background:white;font:14px/1.45 system-ui,sans-serif}
+    label{font-weight:600} input,button{display:block;width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border-radius:5px;margin:6px 0 10px}
+    input{border:1px solid #8d97a5} button{background:#5632bb;color:white;border:0;cursor:pointer;font-weight:600}
+    button:disabled{opacity:.55} small{color:#526073} ul{list-style:none;padding:0;max-height:270px;overflow:auto}
+    li{padding:7px 0;border-top:1px solid #e5e7eb} li small{display:block} a{color:#5029ac}
+  </style>
+</head>
+<body>
+  <form>
+    <label for="host">Customer website</label>
+    <input id="host" required type="text" autocomplete="off" placeholder="store.example">
+    <small>Only the domain goes to Wappalyzer. A stored lookup costs up to 1 credit. Sandbox samples are free.</small>
+    <button>Look up technologies</button>
+  </form>
+  <div role="status" aria-live="polite"></div>
+  <ul></ul>
+  <a href="https://www.wappalyzer.com/docs/api/v3/lookups" target="_blank" rel="noopener noreferrer">About these results</a>
+  <script src="https://static.zdassets.com/zendesk_app_framework_sdk/2.0/zaf_sdk.min.js"></script>
+  <script src="sidebar.js"></script>
+</body>
+</html>

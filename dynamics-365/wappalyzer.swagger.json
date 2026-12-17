@@ -1,0 +1,282 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Wappalyzer",
+    "version": "1.0.0",
+    "description": "Enrich Dynamics 365 records with stored website technologies, company matches and email checks.",
+    "contact": {
+      "name": "Wappalyzer",
+      "url": "https://www.wappalyzer.com/docs/api/v3/quickstart",
+      "email": "support@wappalyzer.com"
+    }
+  },
+  "host": "api.wappalyzer.com",
+  "basePath": "/v3",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "securityDefinitions": {
+    "api_key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "Authorization",
+      "description": "Enter Bearer followed by a space and your API key."
+    }
+  },
+  "security": [
+    {
+      "api_key": []
+    }
+  ],
+  "paths": {
+    "/lookups": {
+      "post": {
+        "operationId": "LookupWebsite",
+        "summary": "Look up website technologies",
+        "description": "Look up website technologies for one record. Use a sandbox connection for free sample data.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "type": "string",
+            "required": false,
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "description": "Stable request identifier for identical retries only."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "maxItems": 1
+                },
+                "sets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "default": [
+                    "company"
+                  ]
+                }
+              },
+              "required": [
+                "targets"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result. Check the item status or company match before writing fields.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "host": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "company": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "industry": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "technologies": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "slug": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed. Check authentication, credit balance and rate limits."
+          }
+        }
+      }
+    },
+    "/companies/resolve": {
+      "post": {
+        "operationId": "ResolveCompany",
+        "summary": "Resolve a company name",
+        "description": "Resolve a company name for one record. Use a sandbox connection for free sample data.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "type": "string",
+            "required": false,
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "description": "Stable request identifier for identical retries only."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result. Check the item status or company match before writing fields.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "match": {
+                  "type": "object",
+                  "properties": {
+                    "host": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "confidence": {
+                      "type": "number"
+                    }
+                  },
+                  "x-nullable": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed. Check authentication, credit balance and rate limits."
+          }
+        }
+      }
+    },
+    "/verify": {
+      "post": {
+        "operationId": "VerifyEmail",
+        "summary": "Verify an email address",
+        "description": "Verify an email address for one record. Use a sandbox connection for free sample data.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "type": "string",
+            "required": false,
+            "minLength": 8,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "description": "Stable request identifier for identical retries only."
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "emails": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "maxItems": 1
+                }
+              },
+              "required": [
+                "emails"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result. Check the item status or company match before writing fields.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "email": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string"
+                      },
+                      "disposable": {
+                        "type": "boolean"
+                      },
+                      "roleAccount": {
+                        "type": "boolean"
+                      },
+                      "catchAll": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed. Check authentication, credit balance and rate limits."
+          }
+        }
+      }
+    }
+  }
+}

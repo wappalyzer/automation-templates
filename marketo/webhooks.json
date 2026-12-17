@@ -1,0 +1,43 @@
+[
+  {
+    "name": "Wappalyzer - Look up website technologies",
+    "input": "Website",
+    "url": "https://api.wappalyzer.com/v3/lookups",
+    "method": "POST",
+    "requestTokenEncoding": "JSON",
+    "responseType": "JSON",
+    "template": "{\"targets\":[\"{{lead.Website}}\"],\"sets\":[\"company\"]}",
+    "mappings": {
+      "items[0].status": "Wappalyzer Lookup Status",
+      "items[0].host": "Wappalyzer Domain",
+      "items[0].company.industry": "Wappalyzer Industry",
+      "items[0].technologies[0].name": "Wappalyzer First Technology"
+    }
+  },
+  {
+    "name": "Wappalyzer - Resolve a company name",
+    "input": "Company",
+    "url": "https://api.wappalyzer.com/v3/companies/resolve",
+    "method": "POST",
+    "requestTokenEncoding": "JSON",
+    "responseType": "JSON",
+    "template": "{\"name\":\"{{lead.Company}}\"}",
+    "mappings": {
+      "match.host": "Wappalyzer Candidate Domain",
+      "match.confidence": "Wappalyzer Confidence"
+    }
+  },
+  {
+    "name": "Wappalyzer - Verify an email address",
+    "input": "Email Address",
+    "url": "https://api.wappalyzer.com/v3/verify",
+    "method": "POST",
+    "requestTokenEncoding": "JSON",
+    "responseType": "JSON",
+    "template": "{\"emails\":[\"{{lead.Email Address}}\"]}",
+    "mappings": {
+      "items[0].status": "Wappalyzer Email Status",
+      "items[0].disposable": "Wappalyzer Disposable"
+    }
+  }
+]
