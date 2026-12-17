@@ -8,9 +8,9 @@ Start with synthetic leads. The examples use the [Wappalyzer sandbox](https://ww
 | [Dynamics 365](dynamics-365/) | Enrich Dataverse accounts with website data | Power Automate custom connector and flow instructions |
 | [Adobe Marketo Engage](marketo/) | Enrich a person from a trigger campaign | Webhook templates and field mappings |
 | [n8n](n8n/) | Find a company domain and qualify Shopify leads | Importable workflow JSON |
-| [Make](make/) | Pass confirmed Shopify domains to the next module | Scenario blueprint for the v3 preview |
+| [Make](make/) | Pass confirmed Shopify domains to the next module | Public scenario and HTTP blueprint |
 | [Zapier](zapier/) | Enrich Google Sheets leads and record their email status | Copilot prompt and field mapping |
-| [Clay](clay/) | Resolve companies, identify technologies and verify emails | CSV, sample results and HTTP column recipes |
+| [Clay](clay/) | Resolve companies, identify technologies and verify emails | Shared table, CSV and HTTP column recipes |
 
 A missing domain or an unsuccessful lookup needs review. Only treat an empty technology list as a result when the lookup status is `ok`. A technology match is evidence about the website, not permission to email anyone.
 

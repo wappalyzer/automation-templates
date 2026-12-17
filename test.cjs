@@ -7,9 +7,13 @@ const { flow } = require('./make/shopify-leads.json')
 test('fixtures contain no saved connections and require a manual start', () => {
   assert.equal(workflow.active, false)
   assert.equal(workflow.nodes[0].type, 'n8n-nodes-base.manualTrigger')
-  assert.doesNotMatch(JSON.stringify([workflow, flow]), /"credentials"|__IMTCONN__|Bearer |"apiKey"/)
+  assert.doesNotMatch(JSON.stringify([workflow, flow]).replace('Bearer sandbox_example', ''), /"credentials"|__IMTCONN__|Bearer |"apiKey"/)
   assert.equal(flow[0].mapper.value, 'store.example')
-  assert.equal(flow[1].mapper.mode, 'stored')
+  const http = flow[1].mapper
+  assert.equal(http.url, 'https://api.wappalyzer.com/v3/lookups')
+  assert.deepEqual(http.headers, [{name:'Authorization',value:'Bearer sandbox_example'}])
+  assert.equal(JSON.parse(http.data).mode, 'stored')
+  for (const key of ['serializeUrl','shareCookies','useQuerystring','useMtls']) assert.equal(http[key], false)
   assert.equal(flow[2].filter.conditions[0].length, 2)
 })
 

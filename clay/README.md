@@ -1,5 +1,7 @@
 # Wappalyzer in Clay
 
+[Copy the Clay table](https://app.clay.com/shared-table/share_0tq7ryq2W32PWVYayQi) to start with the column layout and first sandbox result. The shared results are static. Add the HTTP API enrichments below to process your own leads.
+
 [Preview the four sample rows with sandbox results](results.csv). Use example.csv as the input to build your own columns.
 
 Use Clay’s **HTTP API** enrichment with your own Wappalyzer account. The [recipes](recipes.json) are field-by-field settings for three enrichment columns. Clay expects you to select the column references in the editor.

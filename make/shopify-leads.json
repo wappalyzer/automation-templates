@@ -21,13 +21,34 @@
     },
     {
       "id": 2,
-      "module": "wappalyzer:lookupV3",
-      "version": 1,
-      "parameters": {},
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true,
+        "useNewZLibDeCompress": true
+      },
       "mapper": {
-        "url": "{{1.website}}",
-        "mode": "stored",
-        "sets": []
+        "url": "https://api.wappalyzer.com/v3/lookups",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer sandbox_example"
+          }
+        ],
+        "qs": [],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"targets\":[\"{{1.website}}\"],\"mode\":\"stored\",\"sets\":[]}",
+        "parseResponse": true,
+        "followRedirect": false,
+        "followAllRedirects": false,
+        "rejectUnauthorized": true,
+        "gzip": true,
+        "serializeUrl": false,
+        "shareCookies": false,
+        "useQuerystring": false,
+        "useMtls": false
       },
       "metadata": {
         "designer": {
@@ -59,12 +80,12 @@
         "conditions": [
           [
             {
-              "a": "{{2.status}}",
+              "a": "{{2.data.items[1].status}}",
               "o": "text:equal",
               "b": "ok"
             },
             {
-              "a": "{{map(2.technologies; \"slug\")}}",
+              "a": "{{map(2.data.items[1].technologies; \"slug\")}}",
               "o": "array:contain",
               "b": "shopify"
             }
