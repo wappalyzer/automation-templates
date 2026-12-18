@@ -15,9 +15,9 @@ test('seed without posting, checkpoint success, retry failure and follow pages',
     assert.equal(options.redirect, 'error')
     if (url === hook) {
       assert.equal(options.headers.Authorization, undefined)
-      const text = JSON.parse(options.body).blocks[1].text
+      const text = JSON.parse(options.body).blocks[0].text
       assert.equal(text.type, 'plain_text')
-      const id = text.text.split(' ')[0]
+      const id = text.text.split(' ')[1]
       sent.push(id)
       if (id === '3' && fail) {
         fail = false
@@ -25,6 +25,7 @@ test('seed without posting, checkpoint success, retry failure and follow pages',
       }
       return new Response('ok')
     }
+    if (url.includes('/technologies?')) return Response.json({items:[]})
     assert.equal(options.headers.Authorization, 'Bearer test')
     const params = new URL(url).searchParams
     const type = params.get('type')
@@ -44,4 +45,20 @@ test('seed without posting, checkpoint success, retry failure and follow pages',
   await run(opts)
   assert.deepEqual(sent, ['2','3','3','4'])
   await assert.rejects(run({...opts, hook:hook.replace('.com','.com.example')}))
+})
+
+const { group, message } = require('./message.cjs')
+test('mixed changes group by host and observation, separate list matches', async () => {
+  const item = {website:'store.example', technology:'Shopify', type:'technology.added', observedAt:'2026-12-15T00:00:00Z'}
+  const batches = group([item, {...item,website:'other.example'}, {...item,technology:'Magento',type:'technology.removed'},
+    {...item,observedAt:'2026-12-16T00:00:00Z'}, {...item,type:'website.matched',viewId:'abc/123'}])
+  assert.deepEqual(batches.map(b=>b.length), [2,1,1,1])
+  const payload = await message(batches[0], name=>({slug:name.toLowerCase(),categories:[{slug:'ecommerce',name:'Ecommerce'}]}))
+  assert.match(payload.text,/store.example added Shopify .*removed Magento/)
+  assert.match(payload.blocks[1].elements[0].text,/Ecommerce · <!date\^1797292800/)
+  assert.match(payload.blocks[2].text.text,/technologies\/ecommerce\/shopify/)
+  assert.match(payload.blocks[2].text.text,/lookup\?website=store.example/)
+  const list = await message(batches[3], null, {'abc/123':'Retail <!channel>'})
+  assert.match(list.text,/Retail &lt;!channel&gt;/)
+  assert.match(list.blocks.at(-1).text.text,/lead-lists\?view=abc%2F123/)
 })
