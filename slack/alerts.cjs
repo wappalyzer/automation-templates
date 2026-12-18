@@ -11,9 +11,9 @@ const labels = {
 
 const { group, message } = require('./message.cjs')
 
-async function run({ key, hook, dir, lists = {}, preview = false, request = fetch, pause = sleep }) {
+async function run({ key, hook, dir, store, lists = {}, preview = false, request = fetch, pause = sleep }) {
   if (preview) key = 'sandbox_example'
-  else if (!key || !dir || !/^https:\/\/hooks\.slack\.com\/services\/[\w-]+\/[\w-]+\/[\w-]+$/.test(hook)) {
+  else if (!key || (!dir && !store) || !/^https:\/\/hooks\.slack\.com\/services\/[\w-]+\/[\w-]+\/[\w-]+$/.test(hook)) {
     throw Error('Check key, state directory and Slack webhook')
   }
   async function send(url, options) {
@@ -23,12 +23,13 @@ async function run({ key, hook, dir, lists = {}, preview = false, request = fetc
   }
   const id = createHash('sha256').update(JSON.stringify([key, hook])).digest('hex')
   const file = join(dir || '.', id + '.json')
-  const state = !preview && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}
-  function save() {
+  const state = store ? await store.load(id) : !preview && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}
+  async function save() {
+    if (store) return store.save(id, state)
     fs.writeFileSync(file + '.tmp', JSON.stringify(state), { mode: 0o600 })
     fs.renameSync(file + '.tmp', file)
   }
-  if (!preview) fs.mkdirSync(dir, {recursive: true, mode: 0o700})
+  if (!preview && !store) fs.mkdirSync(dir, {recursive: true, mode: 0o700})
   const cache = new Map()
   async function catalog(name) {
     if (!cache.has(name)) {
@@ -65,7 +66,7 @@ async function run({ key, hook, dir, lists = {}, preview = false, request = fetc
       if (preview && !items.length) throw Error('Missing sandbox sample')
       if (!preview && !after) {
         state[type] = items[0]?.id || '0'
-        save()
+        await save()
         continue
       }
       pages.set(type, items)
@@ -82,7 +83,7 @@ async function run({ key, hook, dir, lists = {}, preview = false, request = fetc
       if (await result.text() !== 'ok') throw Error('Webhook rejected')
       for (const item of batch) delivered.add(item.id)
       state.delivered = [...delivered]
-      save()
+      await save()
       await pause(1100)
     }
     if (preview) break
@@ -91,7 +92,7 @@ async function run({ key, hook, dir, lists = {}, preview = false, request = fetc
       for (const item of items) delivered.delete(item.id)
     }
     state.delivered = [...delivered]
-    save()
+    await save()
   }
 }
 

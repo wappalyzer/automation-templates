@@ -62,3 +62,33 @@ test('mixed changes group by host and observation, separate list matches', async
   assert.match(list.text,/Retail &lt;!channel&gt;/)
   assert.match(list.blocks.at(-1).text.text,/lead-lists\?view=abc%2F123/)
 })
+
+test('durable store resumes on a cold start without repeating a delivered group', async () => {
+  let data = {}
+  const store = {
+    load: async () => structuredClone(data),
+    save: async (_, state) => { data = structuredClone(state) }
+  }
+  let seed = true
+  let posts = 0
+  const opts = {
+    key:'test', hook:'https://hooks.slack.com/services/test/test/test', store, pause:async()=>{},
+    request:async (url, options) => {
+      if (options.method === 'POST') {
+        posts++
+        return new Response(posts === 2 ? 'failed' : 'ok')
+      }
+      const type = new URL(url).searchParams.get('type')
+      const items = seed || type !== 'website.matched' ? [] :
+        ['a','b'].map(id => ({id,type,website:id+'.example'}))
+      return Response.json({items})
+    }
+  }
+  await run(opts)
+  seed = false
+  await assert.rejects(run(opts), /Webhook rejected/)
+  assert.deepEqual(data.delivered,['a'])
+  await run(opts)
+  assert.equal(posts,3)
+  assert.equal(data['website.matched'],'b')
+})

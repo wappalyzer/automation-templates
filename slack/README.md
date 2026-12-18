@@ -20,3 +20,11 @@ Upload [the Wappalyzer icon](icon.png) under Basic Information → Display Infor
 For named lists, set LIST_NAMES_FILE to the absolute path of a private JSON file such as `{"view-id":"Australian retailers"}`. Use the view parameter from the saved list URL. Only include names safe for channel members. Without a name the alert still links to the saved list by ID.
 
 The runner queries Wappalyzer’s free public catalog by technology name without credentials. If an exact match is unavailable, the alert still includes the technology name. Within each polling batch, changes with the same website and observation timestamp share one message, up to eight changes. Separate pages or polling runs may produce separate messages. Run one instance per connection and keep its state directory between upgrades.
+
+## Scheduled AWS worker
+
+Use a dedicated stack per connection. Store the live event key and webhook in two SSM SecureString parameters named `key` and `hook` under a private parameter path. Give the key a monthly credit limit of zero. Keep secrets out of templates and shell history.
+
+Generate the template with `node slack/aws/template.cjs`. Supply the Git SHA as Revision and the SSM parent path as ParameterPath. Review the IAM change set and create with Schedule disabled. Invoke the Function output once to seed the CursorTable, verify the returned revision and zero posts, then update Schedule to ENABLED. Check the ScheduleRule target and Lambda logs. The Errors alarm has no notification destination by default. The AWS worker uses generic saved list labels.
+
+For rollback, set Schedule to DISABLED, wait for in-flight calls to finish, and redeploy the previous revision with the same parameters. Preserve the table and secrets to avoid losing position. CloudFormation retains the table on deletion.
