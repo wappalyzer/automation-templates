@@ -1,0 +1,10 @@
+{
+  "display_information": {
+    "name": "Wappalyzer Alerts",
+    "description": "Get notified when watched websites add or remove technologies and when new companies match a saved lead list.",
+    "background_color": "#5632BB"
+  },
+  "features": {"bot_user":{"display_name":"Wappalyzer Alerts","always_online":false}},
+  "oauth_config":{"scopes":{"bot":["incoming-webhook"]}},
+  "settings":{"org_deploy_enabled":false,"socket_mode_enabled":false,"token_rotation_enabled":false}
+}
