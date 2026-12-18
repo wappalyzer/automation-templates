@@ -209,13 +209,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -360
+        -60,
+        -450
       ],
       "parameters": {
-        "content": "## Qualify Shopify leads with Wappalyzer\n1. Install the verified Wappalyzer node. Connect both purple Wappalyzer steps to the same Wappalyzer API credential. Use sandbox_n8n_example for free sample results.\n2. Execute the workflow. Example Store resolves to store.example and follows the Shopify branch.\n3. Replace the sample with a company field from your trigger. With a live key a match and stored lookup cost up to two credits per lead. Connect the outputs to your CRM after testing.",
+        "content": "## Qualify Shopify leads with Wappalyzer\nFind a website from a company name and check whether the site uses Shopify.\n\n### Try the sample for free\n1. Install the [verified Wappalyzer node](https://www.wappalyzer.com/docs/integrations/n8n).\n2. Create one Wappalyzer API credential with `sandbox_n8n_example`. Select it in **Find company domain** and **Check website technologies**.\n3. Run the workflow. Example Store should reach **Flag Shopify lead**.\n\nFor real leads, use a live key. A company match and a stored lookup cost up to two credits per lead.",
         "width": 620,
-        "height": 290,
+        "height": 380,
         "color": 4
       }
     },
@@ -225,15 +225,47 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        930,
-        -470
+        805,
+        -502
       ],
       "parameters": {
-        "content": "## Review before updating records\nUnmatched companies skip the lookup. Check the returned status before treating a site as a non-match. Only the upper branch has a confirmed Shopify detection.",
-        "width": 490,
-        "height": 170,
+        "content": "## 3. Route the results\nA successful lookup with the slug `shopify` anywhere in the technology list reaches **Flag Shopify lead**. The other branch keeps a successful non-match separate from a missing or excluded website.\n\nConnect the outputs to your CRM after testing. A failed API request stops execution for inspection.",
+        "width": 720,
+        "height": 228,
         "color": 5
       }
+    },
+    {
+      "name": "Input",
+      "position": [
+        -60,
+        225
+      ],
+      "parameters": {
+        "content": "## 1. Supply a company name\nThe manual trigger runs a single example. To process leads, replace it with a trigger from your form or CRM. In **Enter company name**, map the source name into `company`. Test one record before enabling the trigger.",
+        "width": 590,
+        "height": 196,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "296d7a8d-bb83-4d1e-ba02-e5022a1046e0"
+    },
+    {
+      "name": "Domain",
+      "position": [
+        608,
+        390
+      ],
+      "parameters": {
+        "content": "## 2. Check the domain match\nThe upper branch sends a matched domain to the technology lookup. The lower branch skips that lookup when the domain is missing. Review these leads before using them in a campaign.",
+        "width": 490,
+        "height": 190,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "40a0b169-be74-4ad5-bc48-b9eefe9db2dc"
     }
   ],
   "connections": {
