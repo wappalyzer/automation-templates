@@ -1,38 +1,53 @@
 {
-  "name": "Qualify Shopify leads from company names with Wappalyzer",
+  "name": "Score Shopify leads in Google Sheets with Wappalyzer and alert sales in Slack",
   "nodes": [
     {
-      "id": "4f282840-e8d4-40b0-bc77-2ddf62873d95",
-      "name": "Run a sample lead",
+      "id": "634a6b6d-df7a-45aa-ac66-57583525a5d5",
+      "name": "Run lead review",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        0
+        240
       ],
       "parameters": {}
     },
     {
-      "id": "e805b20a-4b52-48b3-9e39-19d7c4163498",
-      "name": "Enter company name",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "b4d6f86f-ed68-4b59-a2f8-6f6bb7b8c354",
+      "name": "Read leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
       "position": [
         220,
-        0
+        240
       ],
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "e022dc69-4f30-455c-a625-61d95a3e83ad",
-              "name": "company",
-              "value": "Example Store",
-              "type": "string"
-            }
-          ]
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
         },
         "options": {}
+      }
+    },
+    {
+      "id": "c29ff2bf-0da4-40ad-a52e-ca8d527aefe5",
+      "name": "Select ready leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows = $input.all();\nconst ids = new Set();\nconst selected = [];\nfor (const [i, {json: row}] of rows.entries()) {\n  const id = String(row.LeadID ?? '').trim();\n  if (id && ids.has(id)) throw new Error('Duplicate LeadID: ' + id);\n  if (id) ids.add(id);\n  if (String(row.Status).trim() !== 'Ready') continue;\n  const company = String(row.Company ?? '').trim();\n  if (!company || !/^L-[A-Za-z0-9_-]+$/.test(id) || row.LeadID !== id)\n    throw new Error('Ready rows need a company and a unique ID like L-001. Check row ' + row.row_number);\n  selected.push({json: {LeadID: id, company}, pairedItem: {item: i}});\n}\nreturn selected.slice(0, 20);"
       }
     },
     {
@@ -41,8 +56,8 @@
       "type": "n8n-nodes-wappalyzer.wappalyzer",
       "typeVersion": 1,
       "position": [
-        440,
-        0
+        680,
+        240
       ],
       "parameters": {
         "operation": "resolve",
@@ -52,12 +67,12 @@
     },
     {
       "id": "e032c7fd-a7aa-4a23-897d-f313b081729b",
-      "name": "Has a domain?",
+      "name": "Confident domain match?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        660,
-        0
+        900,
+        240
       ],
       "parameters": {
         "conditions": {
@@ -70,7 +85,7 @@
           "conditions": [
             {
               "id": "e834b1c9-318e-4448-9de7-923c007c7f98",
-              "leftValue": "={{ $json.host ? \"yes\" : \"no\" }}",
+              "leftValue": "={{ $json.host && Number($json.confidence) >= 0.8 ? \"yes\" : \"no\" }}",
               "rightValue": "yes",
               "operator": {
                 "type": "string",
@@ -89,23 +104,162 @@
       "type": "n8n-nodes-wappalyzer.wappalyzer",
       "typeVersion": 1,
       "position": [
-        880,
-        -100
+        1140,
+        120
       ],
       "parameters": {
         "operation": "lookup",
         "website": "={{ $json.host }}",
-        "options": {}
+        "options": {
+          "sets": [
+            "company"
+          ]
+        }
+      }
+    },
+    {
+      "id": "fefbe73f-7519-470e-bdc3-ff993420e33f",
+      "name": "Score Shopify fit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        120
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const lead = $('Select ready leads').item.json;\nconst match = $('Find company domain').item.json;\nconst tech = new Set(($json.technologies || []).map(t => t.slug));\nconst company = $json.company || match;\nconst ok = $json.status === 'ok';\nconst shopify = ok && (tech.has('shopify') || tech.has('shopify-plus'));\nconst reasons = [];\nlet score = 0;\nif (shopify) {\n  score = 60;\n  reasons.push('Shopify');\n  if (tech.has('shopify-plus')) { score += 20; reasons.push('Plus'); }\n  if (tech.has('klaviyo')) { score += 10; reasons.push('Klaviyo'); }\n  if (company.industry === 'Retail') { score += 10; reasons.push('Retail'); }\n}\nconst status = !ok ? 'Review website' : !shopify ? 'No Shopify detected' : score >= 70 ? 'Priority' : 'Qualified';\nconst safe = value => String(value ?? '').replace(/^[=+@-]/, '');\nreturn {json: {\n  LeadID: lead.LeadID, Domain: match.host, Status: status, Score: score,\n  Reason: reasons.join(' + ') || status, Industry: safe(company.industry),\n  Size: safe(company.size), Checked: new Date().toISOString()\n}};"
+      }
+    },
+    {
+      "id": "d03c18d9-26f3-4cf7-a7b5-90fec6d99545",
+      "name": "Flag uncertain companies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        420
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {json: {\n  LeadID: $('Select ready leads').item.json.LeadID, Status: 'Review company',\n  Domain: '', Score: 0, Industry: '', Size: '',\n  Reason: $json.host ? 'Check domain confidence' : 'No domain match',\n  Checked: new Date().toISOString()\n}};"
+      }
+    },
+    {
+      "id": "1d3dd251-1694-4123-b021-409278efe747",
+      "name": "Update original lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1620,
+        240
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_SPREADSHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "LeadID"
+          ],
+          "schema": [
+            {
+              "id": "LeadID",
+              "displayName": "LeadID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Domain",
+              "displayName": "Domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Industry",
+              "displayName": "Industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Size",
+              "displayName": "Size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Checked",
+              "displayName": "Checked",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
       }
     },
     {
       "id": "f65c22ec-e0e0-4c2a-87cb-f542bf83798c",
-      "name": "Uses Shopify?",
+      "name": "Priority lead?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1100,
-        -100
+        1850,
+        240
       ],
       "parameters": {
         "conditions": {
@@ -118,8 +272,8 @@
           "conditions": [
             {
               "id": "0cd720dd-e20b-4ec0-83fc-0302f796e99d",
-              "leftValue": "={{ $json.status === \"ok\" && ($json.technologies || []).some(t => t.slug === \"shopify\") ? \"yes\" : \"no\" }}",
-              "rightValue": "yes",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Priority",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -132,155 +286,116 @@
       }
     },
     {
-      "id": "3786dc89-a2ee-420c-8fa4-13127299dcd7",
-      "name": "Flag Shopify lead",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "e5ccce68-d6e1-4e78-b460-1b7f52cf325b",
+      "name": "Notify sales in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
       "position": [
-        1340,
-        -200
+        2080,
+        120
       ],
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "94273b30-34c3-4092-b9d7-c91ace6ec68f",
-              "name": "qualification",
-              "value": "Shopify store",
-              "type": "string"
-            }
-          ]
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_CHANNEL_ID"
         },
-        "options": {},
-        "includeOtherFields": true
+        "text": "=*Priority Shopify lead* · {{ $json.Domain }}\nScore {{ $json.Score }}/100 · {{ $json.Reason }}\nReview {{ $json.LeadID }} in the Leads sheet.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       }
     },
     {
-      "id": "a420ef51-2d67-477a-99d7-671bc643ded6",
-      "name": "Keep lookup status",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        1340,
-        40
-      ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "a5067873-fcf2-43b7-b4a8-20713006d571",
-              "name": "qualification",
-              "value": "={{ $json.status === \"ok\" ? \"No Shopify detected\" : \"Review website\" }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {},
-        "includeOtherFields": true
-      }
-    },
-    {
-      "id": "b45cf05e-76db-48fc-a6b2-6eb8697da42e",
-      "name": "Review company match",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        880,
-        180
-      ],
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "40d13e43-96fb-47e5-bd5d-ef1e193cb0f5",
-              "name": "qualification",
-              "value": "No domain match",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {},
-        "includeOtherFields": true
-      }
-    },
-    {
-      "id": "a7109888-696d-4051-8598-70d64746c86b",
-      "name": "Setup",
+      "id": "ab278ed5-761b-43fa-89a5-72efc23dfeb3",
+      "name": "1. Prepare the Leads tab",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -60,
-        -450
+        -300
       ],
       "parameters": {
-        "content": "## Qualify Shopify leads with Wappalyzer\nFind a website from a company name and check whether the site uses Shopify.\n\n### Try the sample for free\n1. Install the [verified Wappalyzer node](https://www.wappalyzer.com/docs/integrations/n8n).\n2. Create one Wappalyzer API credential with `sandbox_n8n_example`. Select it in **Find company domain** and **Check website technologies**.\n3. Run the workflow. Example Store should reach **Flag Shopify lead**.\n\nFor real leads, use a live key. A company match and a stored lookup cost up to two credits per lead.",
-        "width": 620,
-        "height": 380,
-        "color": 4
+        "width": 660,
+        "height": 300,
+        "color": 4,
+        "content": "## 1. Prepare the Leads tab\nUse these headers in row 1, one per column.\n\n**LeadID · Company · Status · Domain · Score · Reason · Industry · Size · Checked**\n\nStart with **L-001**, **Example Store**, **Ready**. Choose the same spreadsheet in both Google Sheets nodes. Keep IDs unique and leave the output cells blank. Each run takes up to 20 Ready rows."
       }
     },
     {
-      "id": "27175ef1-f513-48ae-91b9-8c56df0f6b57",
-      "name": "Routing",
+      "id": "e00a1c6a-d00f-4f17-9255-6cec1e696c35",
+      "name": "2. Match and enrich",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        805,
-        -502
+        640,
+        -300
       ],
       "parameters": {
-        "content": "## 3. Route the results\nA successful lookup with the slug `shopify` anywhere in the technology list reaches **Flag Shopify lead**. The other branch keeps a successful non-match separate from a missing or excluded website.\n\nConnect the outputs to your CRM after testing. A failed API request stops execution for inspection.",
-        "width": 720,
-        "height": 228,
-        "color": 5
+        "width": 610,
+        "height": 300,
+        "color": 5,
+        "content": "## 2. Match and enrich\nConnect both Wappalyzer nodes to the same credential. Try sandbox_n8n_example with the sample row first.\n\nA missing domain or confidence below 80% goes to manual review. Only confident matches use a stored website lookup with company data. Live runs cost up to two credits per row."
       }
     },
     {
-      "name": "Input",
-      "position": [
-        -60,
-        225
-      ],
-      "parameters": {
-        "content": "## 1. Supply a company name\nThe manual trigger runs a single example. To process leads, replace it with a trigger from your form or CRM. In **Enter company name**, map the source name into `company`. Test one record before enabling the trigger.",
-        "width": 590,
-        "height": 196,
-        "color": 5
-      },
+      "id": "3bead7f6-47a1-4993-8ac0-5984c0a8ed9b",
+      "name": "3. Adjust your scoring rules",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "id": "296d7a8d-bb83-4d1e-ba02-e5022a1046e0"
-    },
-    {
-      "name": "Domain",
       "position": [
-        608,
-        390
+        1290,
+        -300
       ],
       "parameters": {
-        "content": "## 2. Check the domain match\nThe upper branch sends a matched domain to the technology lookup. The lower branch skips that lookup when the domain is missing. Review these leads before using them in a campaign.",
         "width": 490,
-        "height": 190,
-        "color": 3
-      },
+        "height": 300,
+        "color": 6,
+        "content": "## 3. Adjust your scoring rules\nShopify earns 60 points. Add 20 for Shopify Plus, 10 for Klaviyo and 10 for retail. Edit Score Shopify fit to change the weights or the 70-point threshold.\n\nA failed request stops execution. Check the sheet before retrying."
+      }
+    },
+    {
+      "id": "111bc3e5-3e36-44c5-b827-2fca654afca6",
+      "name": "4. Route priority leads",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "id": "40a0b169-be74-4ad5-bc48-b9eefe9db2dc"
+      "position": [
+        1820,
+        -300
+      ],
+      "parameters": {
+        "width": 480,
+        "height": 300,
+        "color": 3,
+        "content": "## 4. Route priority leads\nChoose a Slack test channel and invite the app. Example Store scores 70 and should post once. All other results stay in Sheets.\n\nTo retry a Slack failure, rerun just the Slack step with its saved input. Set a row back to Ready only to requalify it."
+      }
     }
   ],
   "connections": {
-    "Run a sample lead": {
+    "Run lead review": {
       "main": [
         [
           {
-            "node": "Enter company name",
+            "node": "Read leads",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Enter company name": {
+    "Read leads": {
+      "main": [
+        [
+          {
+            "node": "Select ready leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select ready leads": {
       "main": [
         [
           {
@@ -295,14 +410,14 @@
       "main": [
         [
           {
-            "node": "Has a domain?",
+            "node": "Confident domain match?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Has a domain?": {
+    "Confident domain match?": {
       "main": [
         [
           {
@@ -313,7 +428,7 @@
         ],
         [
           {
-            "node": "Review company match",
+            "node": "Flag uncertain companies",
             "type": "main",
             "index": 0
           }
@@ -324,25 +439,51 @@
       "main": [
         [
           {
-            "node": "Uses Shopify?",
+            "node": "Score Shopify fit",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Uses Shopify?": {
+    "Score Shopify fit": {
       "main": [
         [
           {
-            "node": "Flag Shopify lead",
+            "node": "Update original lead",
             "type": "main",
             "index": 0
           }
-        ],
+        ]
+      ]
+    },
+    "Update original lead": {
+      "main": [
         [
           {
-            "node": "Keep lookup status",
+            "node": "Priority lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Priority lead?": {
+      "main": [
+        [
+          {
+            "node": "Notify sales in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flag uncertain companies": {
+      "main": [
+        [
+          {
+            "node": "Update original lead",
             "type": "main",
             "index": 0
           }
@@ -353,6 +494,5 @@
   "active": false,
   "settings": {
     "executionOrder": "v1"
-  },
-  "pinData": {}
+  }
 }
