@@ -3,7 +3,7 @@
   "info": {
     "title": "Wappalyzer",
     "version": "1.0.0",
-    "description": "Enrich Dynamics 365 records with stored website technologies, company matches and email checks.",
+    "description": "Wappalyzer helps B2B sales and marketing teams qualify leads in Power Automate. Find a company website by name, identify the technologies it uses and verify email addresses. Route Dynamics 365 accounts that use Shopify to an ecommerce sales team.",
     "contact": {
       "name": "Wappalyzer",
       "url": "https://www.wappalyzer.com/docs/api/v3/quickstart",
