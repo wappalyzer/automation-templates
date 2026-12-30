@@ -35,7 +35,7 @@ const Resources = {
     ]}}]
   }),
   Worker:resource('Lambda::Function',{
-    FunctionName:name,Role:arn('Role'),Runtime:'nodejs22.x',Handler:'index.handler',
+    FunctionName:name,Role:arn('Role'),Runtime:'nodejs24.x',Handler:'index.handler',
     Timeout:280,MemorySize:256,ReservedConcurrentExecutions:1,
     Code:{ZipFile:source},Environment:{Variables:{
       STATE_TABLE:ref('State'),PARAMETER_PATH:ref('ParameterPath'),REVISION:ref('Revision')
